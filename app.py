@@ -234,3 +234,6 @@ def start_server():
 Set-Content -Path "啟動班表系統.ps1" -Value "Set-Location `$PSScriptRoot`nStart-Process 'http://127.0.0.1:5000'`npython -c 'import app; app.start_server()'" -Encoding UTF8
 python -m py_compile app.py
 python -c "import app; app.init_db(); print('✅ app.py 編譯與48人資料庫建立成功！')"
+
+if __name__ == '__main__':
+    start_server()
