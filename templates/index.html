@@ -1,0 +1,127 @@
+<script>
+        let isLocked = false;
+        let currentYear = parseInt(document.getElementById('year').value);
+        let currentMonth = parseInt(document.getElementById('month').value);
+        let mode = document.getElementById('mode').value;
+        let password = sessionStorage.getItem('password') || '';
+        let maxUsers = parseInt(sessionStorage.getItem('maxUsers')) || 48;
+        let autoRefreshInterval = 5000;
+        let stats = {};
+
+        function updateUI() {
+            fetch(`/api/roster?year=${currentYear}&month=${currentMonth}`)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('roster');
+                    tbody.innerHTML = '';
+                    data.employees.forEach(emp => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `<td>${emp.name}</td>`;
+                        for (let day = 1; day <= 31; day++) {
+                            const cell = document.createElement('td');
+                            cell.className = 'day';
+                            cell.dataset.shift = emp.shifts[day] || '';
+                            const select = document.createElement('select');
+                            const options = ['','日班','夜班','休假','特休','加班'];
+                            options.forEach(opt => {
+                                const option = document.createElement('option');
+                                option.value = opt;
+                                option.textContent = opt;
+                                if (opt === emp.shifts[day]) option.selected = true;
+                                select.appendChild(option);
+                            });
+                            select.addEventListener('change', () => {
+                                if (!isLocked) {
+                                    fetch('/api/update_shift', {
+                                        method: 'POST',
+                                        headers: {'X-Admin-Password': password},
+                                        body: JSON.stringify({ 
+                                            year: currentYear, 
+                                            month: currentMonth, 
+                                            employee: emp.id, 
+                                            day: day, 
+                                            shift: select.value 
+                                        })
+                                    });
+                                }
+                            });
+                            cell.appendChild(select);
+                            row.appendChild(cell);
+                        }
+                        tbody.appendChild(row);
+                    });
+
+                    // 計算統計
+                    stats = data.stats;
+                    const statsDiv = document.getElementById('stats');
+                    statsDiv.innerHTML = '';
+                    for (const [day, count] of Object.entries(stats)) {
+                        const div = document.createElement('div');
+                        div.className = count > 12 ? 'stats warning' : 'stats';
+                        div.textContent = `第${day}日：${count}人 (${count > 12 ? '超額' : ''})`;
+                        statsDiv.appendChild(div);
+                    }
+                });
+        }
+
+        function autoShift() {
+            fetch('/api/shift', {
+                method: 'POST',
+                headers: {'X-Admin-Password': password},
+                body: JSON.stringify({ year: currentYear, month: currentMonth, mode })
+            });
+        }
+
+        function showSettings() {
+            document.getElementById('settingsPopup').style.display = 'block';
+        }
+
+        function saveSettings() {
+            const max = parseInt(document.getElementById('maxUsers').value);
+            const pwd = document.getElementById('newPassword').value;
+            fetch('/api/settings', {
+                method: 'POST',
+                headers: {'X-Admin-Password': password},
+                body: JSON.stringify({ maxUsers: max, newPassword: pwd })
+            });
+            document.getElementById('settingsPopup').style.display = 'none';
+        }
+
+        function showLogs() {
+            fetch('/api/logs')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('logContent').textContent = data.join('\n');
+                    document.getElementById('logsPopup').style.display = 'block';
+                });
+        }
+
+        function exportCSV() {
+            fetch('/api/export')
+                .then(res => res.text())
+                .then(data => {
+                    const blob = new Blob([data], { type: 'text/csv' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'roster.csv';
+                    a.click();
+                });
+        }
+
+        function toggleLock() {
+            isLocked = !isLocked;
+            document.querySelector('.toolbar').classList.toggle('locked');
+            fetch('/api/verify_password', {
+                method: 'POST',
+                headers: {'X-Admin-Password': password},
+                body: JSON.stringify({ action: isLocked ? 'lock' : 'unlock' })
+            });
+        }
+
+        // 自動更新
+        setInterval(updateUI, autoRefreshInterval);
+        updateUI();
+    </script>
+</body>
+</html>
