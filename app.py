@@ -6,7 +6,7 @@ from datetime import datetime, date
 from flask import Flask, render_template, request, jsonify
 
 app = Flask("LAN_Roster_System")
-DB_PATH = os.path.join(os.getcwd(), "roster.db")
+DB_PATH = os.path.join(os.getcwd(), "local_test_data/roster.db")
 db_lock = threading.Lock()
 SHIFT_TYPES = ["日班", "夜班", "休假", "特休", "加班"]
 TEAMS = ["A班", "B班", "C班", "D班"]

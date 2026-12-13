@@ -7,6 +7,8 @@ SQLite/Cache/*
 *.log文件
 *.swp
 *.swp文件
+local_test_data/
+
 *.swo
 *.swo文件
 *.bak
