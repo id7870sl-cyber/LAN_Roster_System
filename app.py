@@ -1,12 +1,10 @@
-Set-Location "E:\AI_資料夾\LAN_Roster_System"
-New-Item -ItemType Directory -Force -Path "templates" | Out-Null
-@'
-import os, socket, sqlite3, threading, calendar
+﻿import os, socket, sqlite3, threading, calendar
 from datetime import datetime, date
 from flask import Flask, render_template, request, jsonify
 
 app = Flask("LAN_Roster_System")
-DB_PATH = os.path.join(os.getcwd(), "local_test_data/roster.db")
+os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'local_test_data'), exist_ok=True)
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'local_test_data', 'roster.db')
 db_lock = threading.Lock()
 SHIFT_TYPES = ["日班", "夜班", "休假", "特休", "加班"]
 TEAMS = ["A班", "B班", "C班", "D班"]
@@ -86,8 +84,6 @@ def api_roster():
             "max_ot_days_per_month": int(s.get("max_ot_days_per_month", 4))
         }
     })
-'@ | Set-Content -Path "app.py" -Encoding UTF8
-@'
 @app.route("/api/verify_password", methods=["POST"])
 def api_verify_password():
     pwd = (request.get_json(silent=True) or {}).get("password", "")
@@ -229,11 +225,7 @@ def start_server():
     init_db()
     print(f"系統啟動！本機：http://127.0.0.1:5000 | 區網：http://{get_lan_ip()}:5000 | 預設密碼：1234")
     app.run(host="0.0.0.0", port=5000, threaded=True)
-'@ | Add-Content -Path "app.py" -Encoding UTF8
 
-Set-Content -Path "啟動班表系統.ps1" -Value "Set-Location `$PSScriptRoot`nStart-Process 'http://127.0.0.1:5000'`npython -c 'import app; app.start_server()'" -Encoding UTF8
-python -m py_compile app.py
-python -c "import app; app.init_db(); print('✅ app.py 編譯與48人資料庫建立成功！')"
 
 if __name__ == '__main__':
     start_server()
